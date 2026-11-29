@@ -218,7 +218,7 @@ class TripAcc {
         val b = if (rpm.isNaN()) null else bin(rpm)
         if (b != null && warm && !load.isNaN()) {
             if (load >= 75) {
-                v["boost"]?.let { s("boost_$b").add(it) }
+                v["boost"]?.let { if (it > -0.2) s("boost_$b").add(it) }
                 v["maf"]?.let { s("maf_$b").add(it) }
             }
             if (load >= 60) v["rail"]?.let { s("rail_$b").add(it) }

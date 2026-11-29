@@ -59,13 +59,22 @@ class RenaultExt(private val elm: Elm) {
         return available
     }
 
+    /** Scarta valori che su questa centralina non hanno senso (es. sempre zero o negativi). */
+    private fun valid(key: String, v: Double): Boolean = when (key) {
+        "oil_dilution" -> v in 0.0..30.0
+        "km_regen" -> v > 0
+        "soot_g", "soot_after" -> v in 0.0..80.0
+        "dpf_in_temp", "dpf_set_temp" -> v in -40.0..1000.0
+        else -> true
+    }
+
     suspend fun readFap(into: MutableMap<String, Double>) {
         if (!available) return
-        for (d in fap) read(d)?.let { into[d.key] = it }
+        for (d in fap) read(d)?.let { if (valid(d.key, it)) into[d.key] = it }
     }
 
     suspend fun readSlow(into: MutableMap<String, Double>) {
         if (!available) return
-        for (d in slow) read(d)?.let { into[d.key] = it }
+        for (d in slow) read(d)?.let { if (valid(d.key, it)) into[d.key] = it }
     }
 }

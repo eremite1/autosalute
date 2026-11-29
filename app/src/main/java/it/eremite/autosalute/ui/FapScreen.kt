@@ -51,7 +51,9 @@ suspend fun loadFap(ctx: android.content.Context): FapSummary = withContext(Disp
     val withSoot = trips.filter { it.metrics["soot_end"] != null }
     val ecu = withSoot.isNotEmpty() || ev.any { it.method == "centralina" || it.method == "contatore centralina" }
     val last = withSoot.firstOrNull()
-    val kmReg = last?.metrics?.get("km_regen_end")?.let { k -> k + db.kmSince(last.end, car) }
+    val lastActive = ev.firstOrNull { it.type == "attiva" && !it.interrupted }
+    val kmReg = last?.metrics?.get("km_regen_end")?.takeIf { it > 0 }?.let { k -> k + db.kmSince(last.end, car) }
+        ?: lastActive?.let { db.kmSince(it.end, car) }
     // soglia di partenza delle pulizie imparata dalla tua auto (fuliggine all'inizio delle rigenerazioni attive)
     val starts = ev.filter { it.type == "attiva" && !it.soot0.isNaN() && it.soot0 > 5 }.map { it.soot0 }
     val trigger = if (starts.size >= 2) starts.average() else 24.0

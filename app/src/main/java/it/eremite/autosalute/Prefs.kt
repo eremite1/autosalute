@@ -14,6 +14,13 @@ object Prefs {
     fun sentinel(c: Context): Boolean = p(c).getBoolean("sentinel", false)
     fun lastFail(c: Context): Long = p(c).getLong("lastFail", 0)
     fun autostart(c: Context): Boolean = p(c).getBoolean("autostart", true)
+
+    /** Pausa tra un tentativo fallito e il successivo: cresce se l'auto è spenta (2 → 30 minuti). */
+    fun cooldown(c: Context): Long = p(c).getLong("cooldown", 120_000L)
+    fun growCooldown(c: Context) = p(c).edit().putLong("cooldown", minOf(cooldown(c) * 2, 30 * 60_000L)).apply()
+    fun resetCooldown(c: Context) = p(c).edit().putLong("cooldown", 120_000L).apply()
+    fun setGone(c: Context, t: Long) = p(c).edit().putLong("gone_ts", t).apply()
+    fun goneFor(c: Context): Long = p(c).getLong("gone_ts", 0L).let { if (it == 0L) 0L else System.currentTimeMillis() - it }
     fun setAutostart(c: Context, v: Boolean) = p(c).edit().putBoolean("autostart", v).apply()
 
     fun setDevice(c: Context, mac: String, name: String?, type: String) =

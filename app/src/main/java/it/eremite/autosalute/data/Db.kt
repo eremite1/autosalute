@@ -86,6 +86,14 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "autosalute.d
         } finally { db.endTransaction() }
     }
 
+    /** Rigenerazioni registrate per errore dalle versioni 1.0.9-1.0.10 (filtro mai arrivato a 450°C). */
+    fun cleanFalseRegens(): Int {
+        val db = writableDatabase
+        val n1 = db.delete("regen", "type='attiva' AND interrupted=1 AND (max_temp IS NULL OR max_temp < 450)", null)
+        val n2 = db.delete("regen", "method NOT IN ('centralina','contatore centralina') AND car IN (SELECT DISTINCT car FROM regen WHERE method='centralina')", null)
+        return n1 + n2
+    }
+
     fun setCarFp(id: Long, fp: String?) { writableDatabase.update("cars", ContentValues().apply { if (fp == null) putNull("fp") else put("fp", fp) }, "id=?", arrayOf(id.toString())) }
     fun carFp(id: Long): String? = readableDatabase.rawQuery("SELECT fp FROM cars WHERE id=?", arrayOf(id.toString())).use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
     fun carByFp(fp: String): Car? = readableDatabase.rawQuery("SELECT id FROM cars WHERE fp=? LIMIT 1", arrayOf(fp)).use { if (it.moveToFirst()) car(it.getLong(0)) else null }

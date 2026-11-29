@@ -8,6 +8,7 @@ import android.content.Context
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import it.eremite.autosalute.health.Finding
+import it.eremite.autosalute.data.Db
 import kotlinx.coroutines.flow.MutableStateFlow
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -20,6 +21,11 @@ class App : Application() {
         nm.createNotificationChannel(NotificationChannel(CH_SERVICE, "Collegamento auto", NotificationManager.IMPORTANCE_LOW))
         nm.createNotificationChannel(NotificationChannel(CH_ALARM, "Allarmi urgenti", NotificationManager.IMPORTANCE_HIGH))
         nm.createNotificationChannel(NotificationChannel(CH_TRIP, "Resoconto viaggi", NotificationManager.IMPORTANCE_DEFAULT))
+        val pr = getSharedPreferences("autosalute", MODE_PRIVATE)
+        if (!pr.getBoolean("fix_regen_1016", false)) {
+            try { Db.get(this).cleanFalseRegens() } catch (_: Exception) {}
+            pr.edit().putBoolean("fix_regen_1016", true).apply()
+        }
     }
 
     companion object {

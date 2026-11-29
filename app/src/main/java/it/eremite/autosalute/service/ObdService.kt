@@ -44,6 +44,7 @@ import java.io.IOException
 class ObdService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: Job? = null
+    @Volatile private var ecuSilent = false
     private var wake: PowerManager.WakeLock? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -83,18 +84,23 @@ class ObdService : Service() {
     private suspend fun loop() {
         val mac = Prefs.mac(this) ?: run { Live.log("Nessun lettore associato"); stopSelf(); return }
         var tries = 0
+        var silent = 0
         while (currentCoroutineContext().isActive) {
+            ecuSilent = false
             val ok = try { session(mac) } catch (e: CancellationException) { throw e } catch (e: Exception) {
                 Live.log("Errore: ${e.message}"); false
             }
             Live.connected.value = false
-            if (ok) tries = 0 else tries++
+            if (ok) { tries = 0; silent = 0; Prefs.resetCooldown(this) } else tries++
+            if (ecuSilent) silent++
             if (Prefs.sentinel(this)) {
                 update(if (ok) "Viaggio salvato. In attesa dell'auto" else "In attesa dell'auto")
-                delay(if (ok) 90_000 else 25_000)
+                // auto spenta: si riprova sempre più di rado, per non tenere sveglio il lettore
+                delay(when { ok -> 90_000L; silent == 0 -> 25_000L; else -> minOf(60_000L * (1 shl minOf(silent, 5)), 30 * 60_000L) })
             } else {
-                if (ok || tries >= 6) {
-                    if (!ok) Prefs.setLastFail(this, System.currentTimeMillis())
+                // lettore raggiunto ma centralina muta = quadro spento: inutile insistere
+                if (ok || ecuSilent || tries >= 3) {
+                    if (!ok) { Prefs.setLastFail(this, System.currentTimeMillis()); Prefs.growCooldown(this) }
                     break
                 }
                 update("Riprovo a collegarmi…"); delay(8_000)
@@ -127,6 +133,7 @@ class ObdService : Service() {
             update("Dialogo con la centralina…")
             if (!elm.init()) {
                 Live.log("La centralina non risponde (quadro spento?)")
+                ecuSilent = true
                 DiagCtl.fail("Il lettore è collegato ma la centralina non risponde: gira la chiave sul quadro (o avvia il motore) e riprova.")
                 return false
             }
@@ -154,7 +161,11 @@ class ObdService : Service() {
         fun start(ctx: Context, reason: String) {
             if (running || Prefs.mac(ctx) == null) return
             if (reason != "manuale" && !Prefs.autostart(ctx)) return
-            if (reason != "manuale" && System.currentTimeMillis() - Prefs.lastFail(ctx) < 120_000) return
+            if (reason != "manuale") {
+                // Il lettore è "ricomparso" dopo essere sparito per un po' (stai tornando all'auto): parti subito.
+                val back = reason == "lettore rilevato" && Prefs.goneFor(ctx) > 5 * 60_000L
+                if (!back && System.currentTimeMillis() - Prefs.lastFail(ctx) < Prefs.cooldown(ctx)) return
+            }
             try {
                 ctx.startForegroundService(Intent(ctx, ObdService::class.java))
                 Live.log("Avvio servizio ($reason)")
@@ -466,8 +477,11 @@ class PresenceService : CompanionDeviceService() {
     override fun onDeviceAppeared(associationInfo: AssociationInfo) {
         Live.log("Il telefono vede il lettore OBD2")
         ObdService.start(this, "lettore rilevato")
+        Prefs.setGone(this, 0L)
     }
-    override fun onDeviceDisappeared(associationInfo: AssociationInfo) {}
+    override fun onDeviceDisappeared(associationInfo: AssociationInfo) {
+        Prefs.setGone(this, System.currentTimeMillis())
+    }
 }
 
 /** Riattiva la sorveglianza dopo un riavvio del telefono. */
