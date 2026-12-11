@@ -49,10 +49,22 @@ object Dtc {
         "P2463" to "filtro antiparticolato (FAP) intasato",
         "P242F" to "filtro antiparticolato: cenere accumulata",
         "P2563" to "sensore posizione turbo",
+        "P0045" to "turbo: circuito dell'attuatore",
+        "P0046" to "turbo: attuatore, valori non plausibili",
+        "P0047" to "turbo: attuatore, segnale basso",
+        "P0048" to "turbo: attuatore, segnale alto",
+        "P2562" to "turbo: sensore posizione geometria variabile",
+        "P2564" to "turbo: sensore posizione geometria variabile, segnale basso",
+        "P2565" to "turbo: sensore posizione geometria variabile, segnale alto",
+        "P2598" to "turbo: geometria variabile bloccata in posizione bassa (spesso palette incrostate)",
+        "P2599" to "turbo: geometria variabile bloccata in posizione alta (spesso palette incrostate di carbonio)",
+        "P2279" to "presa d'aria nell'aspirazione",
+        "P0101" to "debimetro: valori non plausibili",
+        "P2263" to "turbo: pressione non corretta",
     )
 
     fun describe(code: String): String = map[code] ?: when (code.firstOrNull()) {
-        'P' -> when (code.getOrNull(2)) {
+        'P' -> if (code.getOrNull(1) == '2' || code.getOrNull(1) == '3') "motore e scarico (codice da far interpretare al meccanico)" else when (code.getOrNull(2)) {
             '0', '1' -> "aria/alimentazione"
             '2' -> "iniezione"
             '3' -> "accensione / mancate combustioni"
