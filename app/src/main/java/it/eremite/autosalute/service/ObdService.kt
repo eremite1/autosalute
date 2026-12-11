@@ -24,6 +24,7 @@ import it.eremite.autosalute.Updater
 import it.eremite.autosalute.data.Db
 import it.eremite.autosalute.data.Backup
 import it.eremite.autosalute.data.Cars
+import it.eremite.autosalute.data.brandFromVin
 import it.eremite.autosalute.data.Maint
 import it.eremite.autosalute.data.MaintNotify
 import it.eremite.autosalute.data.Sample
@@ -367,8 +368,13 @@ class Recorder(private val ctx: Context, private val elm: Elm, private val statu
             return c.id
         }
         val act = db.car(active)
-        if (act != null && act.vin == null) { db.setCarVin(active, vin); rememberFp(active, fp); return active }
-        val id = db.addCar("Auto ${vin.takeLast(6)}", vin)
+        if (act != null && act.vin == null) {
+            db.setCarVin(active, vin); rememberFp(active, fp)
+            // primo collegamento su un telefono nuovo: dai all'auto il nome della marca
+            if (act.name == "La mia auto") { db.renameCar(active, brandFromVin(vin)); Live.tripsVersion.value++ }
+            return active
+        }
+        val id = db.addCar(brandFromVin(vin) + " " + vin.takeLast(6), vin)
         rememberFp(id, fp)
         Cars.select(ctx, id)
         App.notify(ctx, App.CH_TRIP, 90, "Nuova auto rilevata",

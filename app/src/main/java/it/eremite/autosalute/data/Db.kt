@@ -29,6 +29,18 @@ class MaintEntry(
 
 class Car(val id: Long, val name: String, val vin: String?)
 
+/** Marca dell'auto dalle prime 3 lettere del telaio (WMI). */
+fun brandFromVin(vin: String): String = when (vin.take(3)) {
+    "UU1" -> "Dacia"; "VF1", "VF6" -> "Renault"; "ZFA", "ZFC" -> "Fiat"; "ZAR" -> "Alfa Romeo"; "ZLA" -> "Lancia"; "ZAC" -> "Jeep"
+    "W0L", "W0V", "VXK" -> "Opel"; "VF3", "VR3" -> "Peugeot"; "VF7", "VR7" -> "Citroën"; "VR1" -> "DS"
+    "WVW", "WV1", "WV2" -> "Volkswagen"; "WAU", "TRU" -> "Audi"; "TMB" -> "Skoda"; "VSS" -> "Seat"
+    "WBA", "WBS" -> "BMW"; "WMW" -> "Mini"; "WDD", "WDB", "W1K", "W1N" -> "Mercedes"
+    "WF0", "WF1" -> "Ford"; "KNA", "KNE", "U5Y" -> "Kia"; "KMH", "TMA", "NLH" -> "Hyundai"
+    "JTD", "JTE", "SB1", "VNK", "NMT" -> "Toyota"; "JMZ" -> "Mazda"; "JN1", "SJN", "VSK" -> "Nissan"
+    "JHM", "SHH" -> "Honda"; "TSM", "JSA", "MA3" -> "Suzuki"; "YV1" -> "Volvo"; "SAL" -> "Land Rover"
+    else -> "Auto"
+}
+
 class GeoPoint(val ts: Long, val lat: Double, val lon: Double, val speed: Double)
 
 class DiagReport(val id: Long, val ts: Long, val car: Long, val vin: String?, val json: JSONObject)
@@ -133,7 +145,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "autosalute.d
 
     private fun migrate3(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE IF NOT EXISTS cars(id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT, vin TEXT, created INTEGER)")
-        db.execSQL("INSERT OR IGNORE INTO cars(id, name, vin, created) VALUES(1, 'Dacia Sandero Stepway', NULL, ${System.currentTimeMillis()})")
+        db.execSQL("INSERT OR IGNORE INTO cars(id, name, vin, created) VALUES(1, 'La mia auto', NULL, ${System.currentTimeMillis()})")
         db.execSQL("ALTER TABLE trips ADD COLUMN car INTEGER DEFAULT 1")
         db.execSQL("ALTER TABLE maint ADD COLUMN car INTEGER DEFAULT 1")
         db.execSQL("CREATE TABLE IF NOT EXISTS points(trip INTEGER, ts INTEGER, lat REAL, lon REAL, spd REAL)")
@@ -318,7 +330,7 @@ class Db private constructor(ctx: Context) : SQLiteOpenHelper(ctx, "autosalute.d
             }
             ins("cars", j.optJSONArray("cars")); ins("trips", j.optJSONArray("trips"))
             ins("maint", j.optJSONArray("maint")); ins("diag", j.optJSONArray("diag")); ins("regen", j.optJSONArray("regen"))
-            db.execSQL("INSERT OR IGNORE INTO cars(id, name, vin, created) VALUES(1, 'Dacia Sandero Stepway', NULL, ${System.currentTimeMillis()})")
+            db.execSQL("INSERT OR IGNORE INTO cars(id, name, vin, created) VALUES(1, 'La mia auto', NULL, ${System.currentTimeMillis()})")
             db.setTransactionSuccessful()
         } finally { db.endTransaction() }
     }
